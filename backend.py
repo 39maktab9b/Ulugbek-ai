@@ -12,7 +12,7 @@ client = OpenAI(
     base_url="https://openrouter.ai/api/v1",
     api_key=OPENROUTER_API_KEY,
     timeout=20.0,
-)
+) if OPENROUTER_API_KEY else None
 
 
 def init_db():
@@ -87,6 +87,11 @@ def update_profile(data: ProfileModel):
 
 @app.post("/api/chat")
 def chat_with_ai(data: ChatRequest):
+    if not client or not OPENROUTER_API_KEY:
+        return {
+            "response": "AI bilan bog'lanishda xatolik yuz berdi: Render Environment bo'limida OPENROUTER_API_KEY kiritilmagan."
+        }
+
     conn = sqlite3.connect("ulugbek_ai_backend.db")
     cursor = conn.cursor()
     cursor.execute(
@@ -143,4 +148,4 @@ def chat_with_ai(data: ChatRequest):
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8000)        
+    uvicorn.run(app, host="0.0.0.0", port=8000)
