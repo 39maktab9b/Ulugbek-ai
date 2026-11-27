@@ -1,15 +1,22 @@
 import os
 import sqlite3
+import traceback
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 from anthropic import Anthropic
 
 app = FastAPI()
 
-ANTHROPIC_API_KEY = os.getenv(
-    "ANTHROPIC_API_KEY",
-    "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"
-).strip()
+# Render -> Environment bo'limidagi ANTHROPIC_API_KEY ustuvor o'qiladi
+FALLBACK_KEY = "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"
+ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", FALLBACK_KEY).strip()
+
+key_preview = (
+    f"{ANTHROPIC_API_KEY[:14]}...{ANTHROPIC_API_KEY[-4:]}"
+    if len(ANTHROPIC_API_KEY) > 18
+    else "EMPTY_OR_SHORT"
+)
+print(f"STARTUP DEBUG KEY: {key_preview} | len={len(ANTHROPIC_API_KEY)}")
 
 client = Anthropic(api_key=ANTHROPIC_API_KEY)
 
@@ -129,7 +136,11 @@ def chat_with_ai(data: ChatRequest):
         reply_text = "\n".join(text_parts).strip()
         return {"response": reply_text}
     except Exception as e:
-        return {"response": f"AI bilan bog'lanishda xatolik yuz berdi: {str(e)}"}
+        print("ANTHROPIC ERROR:", repr(e))
+        traceback.print_exc()
+        return {
+            "response": f"AI bilan bog'lanishda xatolik yuz berdi [{key_preview}]: {repr(e)}"
+        }
 
 
 if __name__ == "__main__":
