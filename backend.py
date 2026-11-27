@@ -8,7 +8,7 @@ app = FastAPI()
 
 ANTHROPIC_API_KEY = os.getenv(
     "ANTHROPIC_API_KEY",
-    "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"
+    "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"
 ).strip()
 
 client = Anthropic(api_key=ANTHROPIC_API_KEY)
