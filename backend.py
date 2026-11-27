@@ -6,9 +6,12 @@ from anthropic import Anthropic
 
 app = FastAPI()
 
-# Render -> Environment Variables bo'limiga ANTHROPIC_API_KEY nomi bilan kalitni qo'ying
-ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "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").strip()
-client = Anthropic(api_key=ANTHROPIC_API_KEY) if ANTHROPIC_API_KEY else None
+ANTHROPIC_API_KEY = os.getenv(
+    "ANTHROPIC_API_KEY",
+    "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"
+).strip()
+
+client = Anthropic(api_key=ANTHROPIC_API_KEY)
 
 
 def init_db():
@@ -83,11 +86,6 @@ def update_profile(data: ProfileModel):
 
 @app.post("/api/chat")
 def chat_with_ai(data: ChatRequest):
-    if not client or not ANTHROPIC_API_KEY:
-        return {
-            "response": "AI bilan bog'lanishda xatolik yuz berdi: ANTHROPIC_API_KEY sozlanmagan."
-        }
-
     conn = sqlite3.connect("ulugbek_ai_backend.db")
     cursor = conn.cursor()
     cursor.execute(
@@ -120,7 +118,6 @@ def chat_with_ai(data: ChatRequest):
         message = client.messages.create(
             model="claude-3-5-haiku-latest",
             max_tokens=1024,
-            temperature=0.6,
             system=system_instruction,
             messages=[
                 {"role": "user", "content": data.prompt}
