@@ -6,8 +6,7 @@ from openai import OpenAI
 
 app = FastAPI()
 
-FALLBACK_KEY = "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"
-OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY", FALLBACK_KEY).strip()
+OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY", "").strip()
 
 client = OpenAI(
     base_url="https://openrouter.ai/api/v1",
