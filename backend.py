@@ -1,24 +1,19 @@
 import os
 import sqlite3
-import traceback
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
-from anthropic import Anthropic
+from openai import OpenAI
 
 app = FastAPI()
 
-# Render -> Environment bo'limidagi ANTHROPIC_API_KEY ustuvor o'qiladi
-FALLBACK_KEY = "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"
-ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", FALLBACK_KEY).strip()
+FALLBACK_KEY = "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"
+OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY", FALLBACK_KEY).strip()
 
-key_preview = (
-    f"{ANTHROPIC_API_KEY[:14]}...{ANTHROPIC_API_KEY[-4:]}"
-    if len(ANTHROPIC_API_KEY) > 18
-    else "EMPTY_OR_SHORT"
+client = OpenAI(
+    base_url="https://openrouter.ai/api/v1",
+    api_key=OPENROUTER_API_KEY,
+    timeout=20.0,
 )
-print(f"STARTUP DEBUG KEY: {key_preview} | len={len(ANTHROPIC_API_KEY)}")
-
-client = Anthropic(api_key=ANTHROPIC_API_KEY)
 
 
 def init_db():
@@ -121,28 +116,32 @@ def chat_with_ai(data: ChatRequest):
 2. O'zbek tilida samimiy va Mirzo Ulug'bek merosiga mos tarzda javob qaytaring.
     """
 
-    try:
-        message = client.messages.create(
-            model="claude-3-5-haiku-latest",
-            max_tokens=1024,
-            system=system_instruction,
-            messages=[
-                {"role": "user", "content": data.prompt}
-            ],
-        )
-        text_parts = [
-            block.text for block in message.content if getattr(block, "type", None) == "text"
-        ]
-        reply_text = "\n".join(text_parts).strip()
-        return {"response": reply_text}
-    except Exception as e:
-        print("ANTHROPIC ERROR:", repr(e))
-        traceback.print_exc()
-        return {
-            "response": f"AI bilan bog'lanishda xatolik yuz berdi [{key_preview}]: {repr(e)}"
-        }
+    models_to_try = [
+        "nvidia/nemotron-3-super-120b-a12b:free",
+        "google/gemma-4-26b-a4b-it:free",
+        "openrouter/free",
+    ]
+
+    last_error = None
+    for model_id in models_to_try:
+        try:
+            completion = client.chat.completions.create(
+                model=model_id,
+                messages=[
+                    {"role": "system", "content": system_instruction},
+                    {"role": "user", "content": data.prompt},
+                ],
+            )
+            reply_text = completion.choices[0].message.content or ""
+            if reply_text.strip():
+                return {"response": reply_text.strip()}
+        except Exception as e:
+            last_error = e
+            continue
+
+    return {"response": f"AI bilan bog'lanishda xatolik yuz berdi: {repr(last_error)}"}
 
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    uvicorn.run(app, host="0.0.0.0", port=8000)        
